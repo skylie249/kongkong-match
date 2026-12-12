@@ -496,6 +496,23 @@ const CHS=[
  {name:'꼬마 뱀의 별빛 밤',c1:'#cdd2f6',c2:'#f0e6ff',fr:'#5a4fb0',board:'#f7f6ff',cell:'#d2cef3',line:'#a49fdc'}];
 function theme(ch){const t=CHS[ch],r=document.documentElement.style;r.setProperty('--c1',t.c1);r.setProperty('--c2',t.c2);r.setProperty('--fr',t.fr);document.querySelector('meta[name=theme-color]').content=t.fr}
 const levelOf=n=>{const L=genLevel(n);L.moves=TBL.M[n];for(const g of L.goals)if(g.t==='s')g.n=TBL.S[n];return L};
+// ---------- 새 버전이 나와도 진행은 지켜요 ----------
+// 저장 형식(SAVE_FORMAT)이 바뀌면 전부 새로 시작하고,
+// 단계 내용(판 모양·목표·이동 횟수)이 바뀐 장이 있으면 그 장부터 뒤쪽 기록만 새로 시작해요.
+const SAVE_FORMAT=1;
+function chHash(ch){let h=2166136261;const add=str=>{for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619)>>>0}};
+ for(let n=ch*100;n<ch*100+100;n++){const L=levelOf(n);add(JSON.stringify([L.nc,L.moves,L.goals.map(g=>[g.t,g.k,g.n]),L.lay.map(r=>r.map(q=>q.h+''+q.i+q.b).join(''))]))}return h.toString(36)}
+let resetMsg='';
+(function migrate(){
+ const had=SAVE.stars.some(v=>v>0);
+ if(SAVE.v!=null&&SAVE.v!==SAVE_FORMAT&&had){SAVE.stars=new Array(600).fill(0);SAVE.best={};resetMsg='새 버전이라 기록을 처음부터 다시 시작해요.'}
+ SAVE.v=SAVE_FORMAT;
+ const hs=[0,1,2,3,4,5].map(chHash);
+ if(Array.isArray(SAVE.h)&&SAVE.h.length===6){const first=hs.findIndex((x,i)=>x!==SAVE.h[i]);
+  if(first>=0){let lost=false;for(let n=first*100;n<600;n++){if(SAVE.stars[n])lost=true;SAVE.stars[n]=0;delete SAVE.best[n]}
+   if(lost)resetMsg=`새 버전에서 ${first+1}장 단계가 바뀌어서 ${first+1}장부터 다시 시작해요. 그 앞의 기록은 그대로예요.`}}
+ SAVE.h=hs;saveAll();
+})();
 const unlocked=n=>n===0||SAVE.stars[n-1]>0;
 const chOpen=ch=>ch===0||SAVE.stars[ch*100-1]>0;
 const totalStars=()=>SAVE.stars.reduce((a,b)=>a+b,0);
@@ -803,9 +820,9 @@ function setTexts(){const m=OPT.music?'음악 켜짐':'음악 꺼짐',s=OPT.soun
 function toggleMusic(){OPT.music=!OPT.music;LS.set('kongMatch.music',OPT.music);if(OPT.music){audioOk=true;const w=wantSong;wantSong='';music(w)}else musicStop();setTexts()}
 function toggleSound(){OPT.sound=!OPT.sound;LS.set('kongMatch.sound',OPT.sound);setTexts();sfx.tap()}
 function nextPlayable(){for(let n=0;n<600;n++)if(!SAVE.stars[n])return unlocked(n)?n:n;return 599}
-function renderHome(){setTexts();const n=nextPlayable(),t=totalStars();$('hNote').textContent=t?`지금까지 별 ★ ${t}개 · 다음은 ${Math.floor(n/100)+1}장 ${n%100+1}단계`:'친구 6마리 × 100단계, 모두 600단계가 기다려요'}
+function renderHome(){setTexts();const n=nextPlayable(),t=totalStars();$('hNote').style.color=resetMsg?'#c2412d':'';if(resetMsg){$('hNote').textContent=resetMsg;return}$('hNote').textContent=t?`지금까지 별 ★ ${t}개 · 다음은 ${Math.floor(n/100)+1}장 ${n%100+1}단계`:'친구 6마리 × 100단계, 모두 600단계가 기다려요'}
 
-$('hPlay').onclick=()=>{sfx.tap();if(!LS.get('kongMatch.guided',false)){LS.set('kongMatch.guided',true);guideThen=()=>go('chap');openGuide();return}go('chap')};
+$('hPlay').onclick=()=>{sfx.tap();resetMsg='';if(!LS.get('kongMatch.guided',false)){LS.set('kongMatch.guided',true);guideThen=()=>go('chap');openGuide();return}go('chap')};
 $('hGuide').onclick=()=>{guideThen=null;openGuide()};
 $('hMus').onclick=$('pMus').onclick=toggleMusic;$('hSnd').onclick=$('pSnd').onclick=toggleSound;
 for(const b of document.querySelectorAll('[data-back]'))b.onclick=()=>{sfx.tap();go(b.dataset.back)};
