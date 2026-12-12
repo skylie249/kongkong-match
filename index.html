@@ -488,12 +488,12 @@ const nameOf=k=>{const id=FR[k],v=GR_NAMES[id];return typeof v==='string'&&v.tri
 const formOf=id=>{const v=+GR_CTOP[id]||0,st=v>=3000?2:v>=1000?1:0,f=GR_FORM[id];return typeof f==='number'&&f>=0&&f<=st?f:st};
 const TBG=['#ffc6d9','#fff0a0','#e3d0fb','#bfe3ff','#c9efc0','#ffd6ae'];
 const CHS=[
- {name:'크레스티드의 꽃밭',c1:'#ffe1ec',c2:'#fff4dc',fr:'#ff7fa8',board:'#fff3f7',cell:'#ffe3ee'},
- {name:'레오파드의 모래 언덕',c1:'#ffefc0',c2:'#ffe3c2',fr:'#e09a2a',board:'#fff8e6',cell:'#fbe8c4'},
- {name:'펫테일의 버섯 숲',c1:'#dff2d0',c2:'#fbf3dd',fr:'#5b9e4e',board:'#f4fbee',cell:'#e1f1d4'},
- {name:'고양이의 다락방',c1:'#ebe3ff',c2:'#fff0f6',fr:'#8a74d6',board:'#f7f3ff',cell:'#e8e0fb'},
- {name:'강아지의 공원',c1:'#d4edff',c2:'#eaffe0',fr:'#3887d1',board:'#f1f9ff',cell:'#dbeefd'},
- {name:'꼬마 뱀의 별빛 밤',c1:'#cdd2f6',c2:'#f0e6ff',fr:'#5a4fb0',board:'#f4f2ff',cell:'#dfdcf7'}];
+ {name:'크레스티드의 꽃밭',c1:'#ffe1ec',c2:'#fff4dc',fr:'#ff7fa8',board:'#fff6f9',cell:'#ffd6e5',line:'#f2a5c0'},
+ {name:'레오파드의 모래 언덕',c1:'#ffefc0',c2:'#ffe3c2',fr:'#e09a2a',board:'#fffaee',cell:'#f7deae',line:'#e5bd75'},
+ {name:'펫테일의 버섯 숲',c1:'#dff2d0',c2:'#fbf3dd',fr:'#5b9e4e',board:'#f7fcf2',cell:'#d3eac0',line:'#a6cf8e'},
+ {name:'고양이의 다락방',c1:'#ebe3ff',c2:'#fff0f6',fr:'#8a74d6',board:'#f9f6ff',cell:'#ddd2fa',line:'#b8a8ea'},
+ {name:'강아지의 공원',c1:'#d4edff',c2:'#eaffe0',fr:'#3887d1',board:'#f4faff',cell:'#cbe5fb',line:'#93c3ec'},
+ {name:'꼬마 뱀의 별빛 밤',c1:'#cdd2f6',c2:'#f0e6ff',fr:'#5a4fb0',board:'#f7f6ff',cell:'#d2cef3',line:'#a49fdc'}];
 function theme(ch){const t=CHS[ch],r=document.documentElement.style;r.setProperty('--c1',t.c1);r.setProperty('--c2',t.c2);r.setProperty('--fr',t.fr);document.querySelector('meta[name=theme-color]').content=t.fr}
 const levelOf=n=>{const L=genLevel(n);L.moves=TBL.M[n];for(const g of L.goals)if(g.t==='s')g.n=TBL.S[n];return L};
 const unlocked=n=>n===0||SAVE.stars[n-1]>0;
@@ -638,8 +638,15 @@ function draw(T){
  const c=ctx;c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,S0,S0);
  if(!st)return;const th=CHS[LV.ch];
  c.save();if(shakeT>0)c.translate((Math.random()-.5)*6,(Math.random()-.5)*6);
- c.fillStyle='rgba(255,255,255,.55)';rr(c,0,0,S0,S0,S0*.05);c.fill();
- for(let r=0;r<N;r++)for(let q=0;q<N;q++){if(st.H[r][q])continue;const[x,y]=cellXY(r,q);c.fillStyle=(r+q)%2?th.board:th.cell;rr(c,x+1,y+1,CS-2,CS-2,CS*.18);c.fill();if(ICE[r]&&ICE[r][q])iceTile(c,x,y,CS,ICE[r][q])}
+ c.fillStyle='rgba(255,255,255,.75)';rr(c,2,2,S0-4,S0-4,S0*.05);c.fill();c.strokeStyle=th.fr;c.lineWidth=4;c.stroke();
+ for(let r=0;r<N;r++)for(let q=0;q<N;q++){if(st.H[r][q])continue;const[x,y]=cellXY(r,q);c.fillStyle=(r+q)%2?th.board:th.cell;c.fillRect(x,y,CS,CS);if(ICE[r]&&ICE[r][q])iceTile(c,x,y,CS,ICE[r][q])}
+ // 칸 사이 선과 판 가장자리(빈 칸 둘레 포함)를 또렷하게
+ c.strokeStyle=th.line;c.lineWidth=Math.max(1,CS*.025);c.beginPath();
+ for(let r=0;r<N;r++)for(let q=0;q<N;q++){if(st.H[r][q])continue;const[x,y]=cellXY(r,q);if(q<N-1&&!st.H[r][q+1]){c.moveTo(x+CS,y);c.lineTo(x+CS,y+CS)}if(r<N-1&&!st.H[r+1][q]){c.moveTo(x,y+CS);c.lineTo(x+CS,y+CS)}}
+ c.stroke();c.strokeStyle=th.fr;c.lineWidth=Math.max(2,CS*.06);c.lineCap='round';c.beginPath();
+ const open2=(r,q)=>inb(r,q)&&!st.H[r][q];
+ for(let r=0;r<N;r++)for(let q=0;q<N;q++){if(st.H[r][q])continue;const[x,y]=cellXY(r,q);if(!open2(r-1,q)){c.moveTo(x,y);c.lineTo(x+CS,y)}if(!open2(r+1,q)){c.moveTo(x,y+CS);c.lineTo(x+CS,y+CS)}if(!open2(r,q-1)){c.moveTo(x,y);c.lineTo(x,y+CS)}if(!open2(r,q+1)){c.moveTo(x+CS,y);c.lineTo(x+CS,y+CS)}}
+ c.stroke();c.lineCap='butt';
  c.save();c.beginPath();c.rect(0,PAD,S0,S0-PAD);c.clip();
  const hs=hint?new Set(hint.map(h=>h[0]*N+h[1])):null;
  for(const s of spr.values()){
